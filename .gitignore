@@ -65,6 +65,9 @@ db.sqlite3-journal
 instance/
 .webassets-cache
 
+# Storage
+thoughts.json
+
 # Scrapy stuff:
 .scrapy
 

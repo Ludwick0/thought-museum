@@ -1,25 +1,39 @@
 import argparse
-import os
 
-from .core import ThoughtManager
+from .core import DEFAULT_STORAGE_PATH, StorageError, ThoughtManager
 
 
 class ThoughtCLI:
-    def __init__(self):
+    def __init__(self, storage_path=DEFAULT_STORAGE_PATH):
         self.manager = ThoughtManager()
+        self.storage_path = storage_path
 
     def load(self):
-        if os.path.exists("thoughts.txt"):
-            self.manager.load_thoughts("thoughts.txt")
+        try:
+            self.manager.load_thoughts(self.storage_path)
+        except StorageError as error:
+            print(f"Error loading thoughts: {error}")
 
     def save(self):
-        self.manager.save_thoughts("thoughts.txt")
+        try:
+            self.manager.save_thoughts(self.storage_path)
+            return True
+        except StorageError as error:
+            print(f"Error saving thoughts: {error}")
+            return False
 
     def create_thought(self, args):
         thought_title = input("Enter thought title: ")
         thought_body = input("Enter your thought: ")
-        self.manager.create_thought(thought_title, thought_body)
-        self.save()
+
+        try:
+            created = self.manager.create_thought(thought_title, thought_body)
+        except ValueError as error:
+            print(f"Could not create thought: {error}")
+            return
+
+        if created and self.save():
+            print("Thought created.")
 
     def list_thoughts(self, args):
         thoughts = self.manager.list_thoughts()
@@ -35,11 +49,29 @@ class ThoughtCLI:
             print("Thought doesn't exist.")
 
     def edit_thought(self, args):
-        self.manager.edit_thought(args.edit)
+        title = input("Enter new title: ")
+        content = input("Enter new content: ")
+
+        try:
+            edited = self.manager.edit_thought(args.edit, title, content)
+        except ValueError as error:
+            print(f"Could not edit thought: {error}")
+            return
+
+        if edited is None:
+            print("Thought doesn't exist.")
+            return
+
+        if self.save():
+            print("Thought edited.")
 
     def delete_thought(self, args):
-        self.manager.delete_thought(args.delete)
-        self.save()
+        if not self.manager.delete_thought(args.delete):
+            print("Thought doesn't exist.")
+            return
+
+        if self.save():
+            print("Thought deleted.")
 
     def create_parser(self):
         parser = argparse.ArgumentParser(description="Thought Museum")

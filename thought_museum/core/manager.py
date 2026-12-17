@@ -1,6 +1,17 @@
 import datetime
+import json
+import os
+import tempfile
+from pathlib import Path
 
 from .note import Note
+
+
+DEFAULT_STORAGE_PATH = "thoughts.json"
+
+
+class StorageError(Exception):
+    """Raised when thoughts cannot be safely loaded or saved."""
 
 
 class ThoughtManager:
@@ -8,7 +19,15 @@ class ThoughtManager:
         self.thoughts = {}
         self.next_id = 1
 
+    @staticmethod
+    def _validate_text(title, content):
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError("Title cannot be blank.")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("Content cannot be blank.")
+
     def create_thought(self, title, content):
+        self._validate_text(title, content)
         thought = Note(self.next_id, title, content)
         self.thoughts[self.next_id] = thought
         self.next_id += 1
@@ -20,10 +39,15 @@ class ThoughtManager:
             return thought.to_dict()
         return None
 
-    def edit_thought(self, thought):
-        old_thought = self.thoughts.get(thought.id)
-        self.thoughts[thought.id] = thought
-        return old_thought != self.thoughts.get(thought.id)
+    def edit_thought(self, thought_id, title, content):
+        thought = self.thoughts.get(thought_id)
+        if thought is None:
+            return None
+
+        self._validate_text(title, content)
+        thought.title = title
+        thought.content = content
+        return thought.to_dict()
 
     def delete_thought(self, thought_id):
         if thought_id in self.thoughts:
@@ -35,23 +59,96 @@ class ThoughtManager:
         return [thought.to_dict() for thought in self.thoughts.values()]
 
     def save_thoughts(self, filename):
-        with open(filename, "w") as file:
-            for thought in self.thoughts.values():
-                file.write(
-                    f"{thought.id}|{thought.title}|"
-                    f"{thought.content}|{thought.created_at}\n"
+        target = Path(filename)
+        temporary_path = None
+
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=target.parent,
+                prefix=f".{target.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+                json.dump(
+                    [thought.to_dict() for thought in self.thoughts.values()],
+                    temporary_file,
+                    ensure_ascii=False,
+                    indent=2,
                 )
+                temporary_file.write("\n")
+                temporary_file.flush()
+                os.fsync(temporary_file.fileno())
+
+            os.replace(temporary_path, target)
+        except OSError as error:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
+            raise StorageError(f"Could not save thoughts to '{target}': {error}") from error
 
     def load_thoughts(self, filename):
+        source = Path(filename)
+
         try:
-            with open(filename, "r") as file:
-                for line in file:
-                    id_str, title, content, created_at_str = line.strip().split("|")
-                    thought_id = int(id_str)
-                    created_at = datetime.datetime.fromisoformat(created_at_str)
-                    thought = Note(thought_id, title, content, created_at)
-                    self.thoughts[thought_id] = thought
-                    if thought_id >= self.next_id:
-                        self.next_id = thought_id + 1
+            with source.open("r", encoding="utf-8") as file:
+                records = json.load(file)
         except FileNotFoundError:
-            pass
+            self._replace_store({}, 1)
+            return
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise StorageError(
+                f"Could not load thoughts from '{source}': malformed JSON."
+            ) from error
+        except OSError as error:
+            raise StorageError(
+                f"Could not load thoughts from '{source}': {error}"
+            ) from error
+
+        loaded_thoughts = {}
+        next_id = 1
+
+        try:
+            if not isinstance(records, list):
+                raise ValueError("The JSON document must contain a list.")
+
+            for record in records:
+                if not isinstance(record, dict):
+                    raise ValueError("Every thought record must be an object.")
+
+                required_fields = {"id", "title", "content", "created_at"}
+                if set(record) != required_fields:
+                    raise ValueError("A thought record has invalid fields.")
+
+                thought_id = record["id"]
+                title = record["title"]
+                content = record["content"]
+                created_at = record["created_at"]
+
+                if isinstance(thought_id, bool) or not isinstance(thought_id, int):
+                    raise ValueError("Thought IDs must be integers.")
+                if thought_id < 1:
+                    raise ValueError("Thought IDs must be positive.")
+                if thought_id in loaded_thoughts:
+                    raise ValueError("Thought IDs must be unique.")
+
+                self._validate_text(title, content)
+                if not isinstance(created_at, str):
+                    raise ValueError("Creation timestamps must be strings.")
+
+                created_at_value = datetime.datetime.fromisoformat(created_at)
+                loaded_thoughts[thought_id] = Note(
+                    thought_id, title, content, created_at_value
+                )
+                next_id = max(next_id, thought_id + 1)
+        except (TypeError, ValueError) as error:
+            raise StorageError(
+                f"Could not load thoughts from '{source}': {error}"
+            ) from error
+
+        self._replace_store(loaded_thoughts, next_id)
+
+    def _replace_store(self, thoughts, next_id):
+        self.thoughts = thoughts
+        self.next_id = next_id

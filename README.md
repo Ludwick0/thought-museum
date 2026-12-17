@@ -9,8 +9,10 @@ Thought Museum is an application designed to facilitate the creation and preserv
 
 ## Application Structure
 
-- **cli2.py**: A Command Line Interface (CLI) implementation that allows users to interact with the Thought Museum through terminal commands.
-- **my_app.py**: A Graphical User Interface (GUI) implementation that provides a user-friendly way to interact with the application.
+- **thought_museum/core/**: Domain models and thought persistence.
+- **thought_museum/cli.py**: Command-line interface.
+- **thought_museum/ui/**: Interactive terminal application and presentation helpers.
+- **tests/**: Focused unit tests.
 
 ## Features
 
@@ -22,24 +24,23 @@ Thought Museum is an application designed to facilitate the creation and preserv
 ## Usage Instructions
 ### CLI Usage
 To interact with the Thought Museum using the CLI:
-1. Open a terminal window.
-2. Navigate to the directory containing `cli2.py`.
-3. Use the following command to create a new thought:
+1. Install the project with `python -m pip install -e .`.
+2. Use the following command to create a new thought:
    ```bash
-   python cli2.py new "Your thought here"
+   thought create
    ```
-4. To view all thoughts, use:
+3. To view all thoughts, use:
    ```bash
-   python cli2.py list
+   thought list
    ```
 
 ### GUI Usage
-To use the Thought Museum using the GUI:
-1. Run the `my_app.py` script:
+To use the interactive terminal application:
+1. Run the module:
    ```bash
-   python my_app.py
+   python -m thought_museum.ui.interactive
    ```
-2. Use the GUI to create, view, and manage your thoughts interactively.
+2. Use the menu to create, view, and manage your thoughts interactively.
 
 ## License
 This project is licensed under the MIT License. See the LICENSE file for details.

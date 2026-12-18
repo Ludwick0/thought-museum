@@ -3,9 +3,37 @@
 Thought Museum is an application designed to facilitate the creation and preservation of thoughts and ideas in an organized manner.
 
 ## Table of Contents
+- [Installation](#installation)
 - [Application Structure](#application-structure)
 - [Features](#features)
 - [Usage Instructions](#usage-instructions)
+
+## Installation
+
+From the repository root, create and activate a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows PowerShell, activate it with:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install the project and its `thought` command:
+
+```bash
+python -m pip install .
+```
+
+For development, install it in editable mode instead:
+
+```bash
+python -m pip install -e .
+```
 
 ## Application Structure
 
@@ -16,35 +44,45 @@ Thought Museum is an application designed to facilitate the creation and preserv
 
 ## Features
 
-- **Thought Creation**: Users can create new thoughts and save them to the museum.
-- **Organized Storage**: Thoughts are stored in an organized way, making retrieval efficient.
-- **Search Functionality**: Users can search for thoughts based on keywords.
-- **Export Options**: Thoughts can be exported in various formats for sharing and backup.
+- **Thought Creation**: Create thoughts with a title and content.
+- **Thought Management**: List, open, edit, and delete saved thoughts.
+- **JSON Persistence**: Thoughts are stored safely in `thoughts.json`.
+- **Timestamp Tracking**: Each thought records when it was created and last edited.
+- **Terminal Interfaces**: Use the `thought` command or the interactive menu.
 
 ## Usage Instructions
 ### CLI Usage
-To interact with the Thought Museum using the CLI:
-1. Install the project with `python -m pip install -e .`.
-2. Use the following command to create a new thought:
+After installation, use the `thought` command:
+
+1. Create a new thought:
    ```bash
    thought create
    ```
-3. To view all thoughts, use:
+2. List all thoughts:
    ```bash
    thought list
    ```
-
-### GUI Usage
-To use the interactive terminal application:
-1. Run the module:
+3. Open a thought by ID:
    ```bash
-   python -m thought_museum.ui.interactive
+   thought open --open 1
    ```
-2. Use the menu to create, view, and manage your thoughts interactively.
+4. Edit a thought by ID:
+   ```bash
+   thought edit --edit 1
+   ```
+5. Delete a thought by ID:
+   ```bash
+   thought delete --delete 1
+   ```
 
-## License
-This project is licensed under the MIT License. See the LICENSE file for details.
+### Interactive Menu
+To use the interactive terminal application:
 
----
+```bash
+python -m thought_museum.ui.interactive
+```
 
-For more information, please refer to the documentation or reach out to the developers.
+Use the menu to create, view, edit, and delete thoughts.
+
+The CLI and interactive application store thoughts in `thoughts.json` in the
+current working directory.

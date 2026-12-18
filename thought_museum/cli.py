@@ -1,6 +1,7 @@
 import argparse
 
 from .core import DEFAULT_STORAGE_PATH, StorageError, ThoughtManager
+from .ui.editor import prefilled_input
 
 
 class ThoughtCLI:
@@ -44,13 +45,23 @@ class ThoughtCLI:
     def view_thought(self, args):
         thought = self.manager.view_thought(args.open)
         if thought:
-            print(f"Title:{thought['title']}\n{thought['content']}")
+            print(
+                f"Title:{thought['title']}\n"
+                f"{thought['content']}\n"
+                f"Created At: {thought['created_at']}\n"
+                f"Edited At: {thought['edited_at']}"
+            )
         else:
             print("Thought doesn't exist.")
 
     def edit_thought(self, args):
-        title = input("Enter new title: ")
-        content = input("Enter new content: ")
+        thought = self.manager.view_thought(args.edit)
+        if thought is None:
+            print("Thought doesn't exist.")
+            return
+
+        title = prefilled_input("Enter new title: ", thought["title"])
+        content = prefilled_input("Enter new content: ", thought["content"])
 
         try:
             edited = self.manager.edit_thought(args.edit, title, content)

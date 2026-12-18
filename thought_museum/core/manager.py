@@ -47,13 +47,28 @@ class ThoughtManager:
         self._validate_text(title, content)
         thought.title = title
         thought.content = content
+        thought.edited_at = datetime.datetime.now()
         return thought.to_dict()
 
     def delete_thought(self, thought_id):
         if thought_id in self.thoughts:
             del self.thoughts[thought_id]
+            self._renumber_thoughts()
             return True
         return False
+
+    def _renumber_thoughts(self):
+        renumbered = {}
+
+        for new_id, thought in enumerate(
+            sorted(self.thoughts.values(), key=lambda item: item.id),
+            start=1,
+        ):
+            thought.id = new_id
+            renumbered[new_id] = thought
+
+        self.thoughts = renumbered
+        self.next_id = len(renumbered) + 1
 
     def list_thoughts(self):
         return [thought.to_dict() for thought in self.thoughts.values()]
@@ -118,13 +133,18 @@ class ThoughtManager:
                     raise ValueError("Every thought record must be an object.")
 
                 required_fields = {"id", "title", "content", "created_at"}
-                if set(record) != required_fields:
+                optional_fields = {"edited_at"}
+                fields = set(record)
+                if not required_fields.issubset(fields) or not fields.issubset(
+                    required_fields | optional_fields
+                ):
                     raise ValueError("A thought record has invalid fields.")
 
                 thought_id = record["id"]
                 title = record["title"]
                 content = record["content"]
                 created_at = record["created_at"]
+                edited_at = record.get("edited_at", created_at)
 
                 if isinstance(thought_id, bool) or not isinstance(thought_id, int):
                     raise ValueError("Thought IDs must be integers.")
@@ -136,10 +156,17 @@ class ThoughtManager:
                 self._validate_text(title, content)
                 if not isinstance(created_at, str):
                     raise ValueError("Creation timestamps must be strings.")
+                if not isinstance(edited_at, str):
+                    raise ValueError("Edit timestamps must be strings.")
 
                 created_at_value = datetime.datetime.fromisoformat(created_at)
+                edited_at_value = datetime.datetime.fromisoformat(edited_at)
                 loaded_thoughts[thought_id] = Note(
-                    thought_id, title, content, created_at_value
+                    thought_id,
+                    title,
+                    content,
+                    created_at_value,
+                    edited_at_value,
                 )
                 next_id = max(next_id, thought_id + 1)
         except (TypeError, ValueError) as error:

@@ -12,6 +12,7 @@ def generate_thought_view(thought):
         f"Thought View:\nTitle: {thought['title']}\n"
         f"Thought: {thought['content']}\n\n"
         f"Created At: {thought['created_at']}\n"
+        f"Edited At: {thought['edited_at']}\n"
         "1. Edit Thought | 2. Delete Thought | 3. Back to Home\n"
     )
 

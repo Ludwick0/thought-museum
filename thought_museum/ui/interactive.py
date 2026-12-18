@@ -2,6 +2,7 @@ import os
 
 from ..core import DEFAULT_STORAGE_PATH, StorageError, ThoughtManager
 from . import views
+from .editor import prefilled_input
 
 
 class ThoughtApp:
@@ -97,8 +98,8 @@ class ThoughtApp:
             print("Thought not found.")
             return
 
-        title = input("Enter new title: ")
-        content = input("Enter new content: ")
+        title = prefilled_input("Enter new title: ", thought["title"])
+        content = prefilled_input("Enter new content: ", thought["content"])
 
         try:
             edited = self.manager.edit_thought(thought_id, title, content)

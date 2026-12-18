@@ -39,6 +39,7 @@ python -m pip install -e .
 
 - **thought_museum/core/**: Domain models and thought persistence.
 - **thought_museum/cli.py**: Command-line interface.
+- **thought_museum/api/**: FastAPI routes and request/response schemas.
 - **thought_museum/ui/**: Interactive terminal application and presentation helpers.
 - **tests/**: Focused unit tests.
 
@@ -49,6 +50,7 @@ python -m pip install -e .
 - **JSON Persistence**: Thoughts are stored safely in `thoughts.json`.
 - **Timestamp Tracking**: Each thought records when it was created and last edited.
 - **Terminal Interfaces**: Use the `thought` command or the interactive menu.
+- **HTTP API**: Use FastAPI routes to manage thoughts over HTTP.
 
 ## Usage Instructions
 ### CLI Usage
@@ -84,5 +86,16 @@ python -m thought_museum.ui.interactive
 
 Use the menu to create, view, edit, and delete thoughts.
 
-The CLI and interactive application store thoughts in `thoughts.json` in the
-current working directory.
+### FastAPI
+
+Start the API development server:
+
+```bash
+uvicorn thought_museum.api:app --reload
+```
+
+Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+The API exposes `GET`, `POST`, `PUT`, and `DELETE` routes under `/thoughts`.
+
+The CLI, interactive application, and API store thoughts in `thoughts.json` in
+the current working directory.

@@ -9,4 +9,14 @@ setup(
             "thought=thought_museum.cli:main",
         ],
     },
+    install_requires=[
+        "fastapi>=0.110",
+        "uvicorn>=0.29",
+    ],
+    extras_require={
+        "test": [
+            "httpx>=0.27",
+            "pytest>=8",
+        ],
+    },
 )

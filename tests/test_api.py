@@ -1,6 +1,18 @@
 from fastapi.testclient import TestClient
 
-from thought_museum.api import create_app
+from thought_museum.api import (
+    AuthenticatedUser,
+    AuthenticationError,
+    create_app,
+)
+from thought_museum.core import JsonThoughtStorage, StorageError
+
+
+class FakeAuthVerifier:
+    def verify(self, access_token):
+        if access_token != "valid":
+            raise AuthenticationError("Invalid or expired access token.")
+        return AuthenticatedUser(id="user-1", access_token=access_token)
 
 
 def test_api_crud_and_persistence(tmp_path):
@@ -76,3 +88,48 @@ def test_api_reports_validation_and_missing_records(tmp_path):
 
         missing_delete = client.delete("/thoughts/99")
         assert missing_delete.status_code == 404
+
+
+def test_api_requires_and_accepts_bearer_auth(tmp_path):
+    app = create_app(
+        tmp_path / "thoughts.json",
+        auth_verifier=FakeAuthVerifier(),
+    )
+
+    with TestClient(app) as client:
+        unauthorized = client.post(
+            "/thoughts",
+            json={"title": "Title", "content": "Content"},
+        )
+        assert unauthorized.status_code == 401
+
+        invalid = client.post(
+            "/thoughts",
+            headers={"Authorization": "Bearer invalid"},
+            json={"title": "Title", "content": "Content"},
+        )
+        assert invalid.status_code == 401
+
+        authorized = client.post(
+            "/thoughts",
+            headers={"Authorization": "Bearer valid"},
+            json={"title": "Title", "content": "Content"},
+        )
+        assert authorized.status_code == 201
+
+
+def test_api_reports_storage_errors_consistently(monkeypatch, tmp_path):
+    def fail_save(self, path=None, user_id=None):
+        raise StorageError("Disk is unavailable.")
+
+    monkeypatch.setattr(JsonThoughtStorage, "save", fail_save)
+    app = create_app(tmp_path / "thoughts.json")
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/thoughts",
+            json={"title": "Title", "content": "Content"},
+        )
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Disk is unavailable."}

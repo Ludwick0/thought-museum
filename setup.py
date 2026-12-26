@@ -11,6 +11,7 @@ setup(
     },
     install_requires=[
         "fastapi>=0.110",
+        "httpx>=0.27",
         "uvicorn>=0.29",
     ],
     extras_require={

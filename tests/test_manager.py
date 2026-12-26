@@ -135,7 +135,7 @@ def test_load_old_storage_defaults_edited_at_to_created_at(tmp_path):
     loaded = ThoughtManager()
     loaded.load_thoughts(storage_path)
 
-    assert loaded.view_thought(1)["edited_at"] == "2020-01-01 00:00:00"
+    assert loaded.view_thought(1)["edited_at"] == "2020-01-01T00:00:00+00:00"
 
 
 def test_malformed_storage_does_not_replace_current_state(tmp_path):

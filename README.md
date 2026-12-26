@@ -1,101 +1,114 @@
 # Thought Museum
 
-Thought Museum is an application designed to facilitate the creation and preservation of thoughts and ideas in an organized manner.
+Thought Museum is a Python application with a FastAPI backend and a React
+TypeScript frontend for creating and preserving personal thoughts.
 
-## Table of Contents
-- [Installation](#installation)
-- [Application Structure](#application-structure)
-- [Features](#features)
-- [Usage Instructions](#usage-instructions)
+## Application structure
 
-## Installation
+- `thought_museum/core/`: domain model, `ThoughtService`, and storage
+  implementations.
+- `thought_museum/api/`: FastAPI app, schemas, auth verification, and
+  dependency injection.
+- `thought_museum/cli.py`: command-line interface.
+- `thought_museum/ui/`: interactive terminal interface.
+- `supabase/migrations/`: PostgreSQL schema and row-level security policies.
+- `frontend/`: React and TypeScript web application.
+- `tests/`: unit and API tests plus an opt-in Supabase integration test.
 
-From the repository root, create and activate a virtual environment:
+## Local JSON application
+
+Create a virtual environment and install the project:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-On Windows PowerShell, activate it with:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Install the project and its `thought` command:
-
-```bash
-python -m pip install .
-```
-
-For development, install it in editable mode instead:
-
-```bash
 python -m pip install -e .
 ```
 
-## Application Structure
-
-- **thought_museum/core/**: Domain models and thought persistence.
-- **thought_museum/cli.py**: Command-line interface.
-- **thought_museum/api/**: FastAPI routes and request/response schemas.
-- **thought_museum/ui/**: Interactive terminal application and presentation helpers.
-- **tests/**: Focused unit tests.
-
-## Features
-
-- **Thought Creation**: Create thoughts with a title and content.
-- **Thought Management**: List, open, edit, and delete saved thoughts.
-- **JSON Persistence**: Thoughts are stored safely in `thoughts.json`.
-- **Timestamp Tracking**: Each thought records when it was created and last edited.
-- **Terminal Interfaces**: Use the `thought` command or the interactive menu.
-- **HTTP API**: Use FastAPI routes to manage thoughts over HTTP.
-
-## Usage Instructions
-### CLI Usage
-After installation, use the `thought` command:
-
-1. Create a new thought:
-   ```bash
-   thought create
-   ```
-2. List all thoughts:
-   ```bash
-   thought list
-   ```
-3. Open a thought by ID:
-   ```bash
-   thought open --open 1
-   ```
-4. Edit a thought by ID:
-   ```bash
-   thought edit --edit 1
-   ```
-5. Delete a thought by ID:
-   ```bash
-   thought delete --delete 1
-   ```
-
-### Interactive Menu
-To use the interactive terminal application:
-
-```bash
-python -m thought_museum.ui.interactive
-```
-
-Use the menu to create, view, edit, and delete thoughts.
-
-### FastAPI
-
-Start the API development server:
+Run the JSON-backed API:
 
 ```bash
 uvicorn thought_museum.api:app --reload
 ```
 
-Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
-The API exposes `GET`, `POST`, `PUT`, and `DELETE` routes under `/thoughts`.
+The JSON backend is designed for a single process. It uses an in-process lock
+for concurrent requests and atomically replaces the storage file.
 
-The CLI, interactive application, and API store thoughts in `thoughts.json` in
-the current working directory.
+Use the CLI:
+
+```bash
+thought create
+thought list
+thought open --open 1
+thought edit --edit 1
+thought delete --delete 1
+```
+
+Use the interactive terminal application:
+
+```bash
+python -m thought_museum.ui.interactive
+```
+
+## Supabase API
+
+Apply the migration in `supabase/migrations` to your Supabase project. The
+migration creates the `thoughts` table, ownership constraints, indexes, and
+row-level security policies for authenticated users.
+
+Configure the backend:
+
+```bash
+export SUPABASE_URL=https://your-project.supabase.co
+export SUPABASE_ANON_KEY=your-anon-key
+export CORS_ORIGINS=http://localhost:5173
+```
+
+Run the authenticated Supabase-backed API:
+
+```bash
+uvicorn thought_museum.api.supabase_app:app --reload
+```
+
+The API verifies Supabase access tokens through the Supabase Auth `/user`
+endpoint. Every storage operation uses the authenticated user ID and the
+PostgreSQL policies enforce ownership independently of the application.
+
+For a real isolation test, create two Supabase test users and configure:
+
+```bash
+export SUPABASE_TEST_USER_A_EMAIL=...
+export SUPABASE_TEST_USER_A_PASSWORD=...
+export SUPABASE_TEST_USER_B_EMAIL=...
+export SUPABASE_TEST_USER_B_PASSWORD=...
+python -m pytest tests/test_supabase_integration.py -m integration
+```
+
+The test is skipped when these variables are not configured.
+
+## React frontend
+
+Install Node dependencies and start the frontend:
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL` in
+`frontend/.env`. The frontend supports sign-up, sign-in, password reset email,
+sign-out, and authenticated thought CRUD.
+
+## Tests
+
+Run the Python suite:
+
+```bash
+python -m pytest
+```
+
+The suite covers validation, timestamp parsing, atomic JSON persistence,
+concurrent ID allocation, ID renumbering, CLI behavior, API auth and errors,
+and API CRUD.

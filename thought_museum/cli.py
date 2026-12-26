@@ -12,8 +12,10 @@ class ThoughtCLI:
     def load(self):
         try:
             self.manager.load_thoughts(self.storage_path)
+            return True
         except StorageError as error:
             print(f"Error loading thoughts: {error}")
+            return False
 
     def save(self):
         try:
@@ -23,7 +25,7 @@ class ThoughtCLI:
             print(f"Error saving thoughts: {error}")
             return False
 
-    def create_thought(self, args):
+    def create_thought(self, _args):
         thought_title = input("Enter thought title: ")
         thought_body = input("Enter your thought: ")
 
@@ -36,7 +38,7 @@ class ThoughtCLI:
         if created and self.save():
             print("Thought created.")
 
-    def list_thoughts(self, args):
+    def list_thoughts(self, _args):
         thoughts = self.manager.list_thoughts()
         print("Here lies your thoughts.\n")
         for thought in thoughts:
@@ -84,17 +86,14 @@ class ThoughtCLI:
         if self.save():
             print("Thought deleted.")
 
-    def create_parser(self):
+    def build_parser(self):
         parser = argparse.ArgumentParser(description="Thought Museum")
-        self.load()
         subparsers = parser.add_subparsers(dest="command", required=True)
 
         create_parser = subparsers.add_parser("create", description="Create thought")
-        create_parser.add_argument("-c", "--create", action="store_true")
         create_parser.set_defaults(func=self.create_thought)
 
         list_parser = subparsers.add_parser("list", description="List thoughts")
-        list_parser.add_argument("-l", "--list", action="store_true")
         list_parser.set_defaults(func=self.list_thoughts)
 
         open_parser = subparsers.add_parser("open", description="Open thought")
@@ -102,16 +101,20 @@ class ThoughtCLI:
         open_parser.set_defaults(func=self.view_thought)
 
         delete_parser = subparsers.add_parser("delete", description="Delete thought")
-        delete_parser.add_argument("-d", "--delete", type=int)
+        delete_parser.add_argument("-d", "--delete", required=True, type=int)
         delete_parser.set_defaults(func=self.delete_thought)
 
         edit_parser = subparsers.add_parser("edit", description="Edit thought")
-        edit_parser.add_argument("-e", "--edit", type=int)
+        edit_parser.add_argument("-e", "--edit", required=True, type=int)
         edit_parser.set_defaults(func=self.edit_thought)
 
-        args = parser.parse_args()
-        if hasattr(args, "func"):
-            args.func(args)
+        return parser
+
+    def create_parser(self, argv=None):
+        parser = self.build_parser()
+        self.load()
+        args = parser.parse_args(argv)
+        args.func(args)
 
 
 def main():

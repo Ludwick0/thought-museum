@@ -163,6 +163,9 @@ def create_app(
                 "errors": errors,
             },
         )
+    @app.get("/", 
+    response_model=list[ThoughtResponse], 
+    responses={401: {"model": ErrorResponse}})
 
     @app.get(
         "/thoughts",

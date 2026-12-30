@@ -22,7 +22,7 @@ Create a virtual environment and install the project:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python3 -m pip install -e .
 ```
 
 Run the JSON-backed API:
@@ -47,7 +47,7 @@ thought delete --delete 1
 Use the interactive terminal application:
 
 ```bash
-python -m thought_museum.ui.interactive
+python3 -m thought_museum.ui.interactive
 ```
 
 ## Supabase API
@@ -55,6 +55,12 @@ python -m thought_museum.ui.interactive
 Apply the migration in `supabase/migrations` to your Supabase project. The
 migration creates the `thoughts` table, ownership constraints, indexes, and
 row-level security policies for authenticated users.
+
+In the Supabase dashboard, open **SQL Editor**, paste the contents of
+`supabase/migrations/20261226120000_create_thoughts.sql`, and run it against
+the project selected by `SUPABASE_URL`. A `404` from `/rest/v1/thoughts`
+usually means this migration has not been applied or the project's API schema
+cache has not refreshed.
 
 Configure the backend:
 
@@ -67,7 +73,7 @@ export CORS_ORIGINS=http://localhost:5173
 Run the authenticated Supabase-backed API:
 
 ```bash
-uvicorn thought_museum.api.supabase_app:app --reload
+uvicorn thought_museum.api.supabase_app:app --env-file .env --reload
 ```
 
 The API verifies Supabase access tokens through the Supabase Auth `/user`
@@ -77,11 +83,17 @@ PostgreSQL policies enforce ownership independently of the application.
 For a real isolation test, create two Supabase test users and configure:
 
 ```bash
-export SUPABASE_TEST_USER_A_EMAIL=...
-export SUPABASE_TEST_USER_A_PASSWORD=...
-export SUPABASE_TEST_USER_B_EMAIL=...
-export SUPABASE_TEST_USER_B_PASSWORD=...
-python -m pytest tests/test_supabase_integration.py -m integration
+cp .env.example .env
+```
+
+Edit `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the two test
+user credentials. Create both users in Supabase **Authentication > Users** and
+confirm their email addresses. In **Authentication > Providers > Email**, enable
+email/password sign-in and, if email confirmation is enabled, confirm both test
+users. Pytest automatically loads `.env` for the integration test:
+
+```bash
+python3 -m pytest tests/test_supabase_integration.py -m integration
 ```
 
 The test is skipped when these variables are not configured.
@@ -98,15 +110,17 @@ npm run dev
 ```
 
 Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL` in
-`frontend/.env`. The frontend supports sign-up, sign-in, password reset email,
-sign-out, and authenticated thought CRUD.
+`frontend/.env`. Use the same Supabase project URL and anon key as root `.env`,
+and keep `VITE_API_URL=http://localhost:8000`. Restart Vite after changing
+frontend environment variables. The frontend supports sign-up, sign-in,
+password reset email, sign-out, and authenticated thought CRUD.
 
 ## Tests
 
 Run the Python suite:
 
 ```bash
-python -m pytest
+python3 -m pytest
 ```
 
 The suite covers validation, timestamp parsing, atomic JSON persistence,

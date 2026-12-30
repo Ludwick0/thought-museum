@@ -14,11 +14,11 @@ pytestmark = pytest.mark.integration
 def _require_env(name):
     value = os.getenv(name)
     if not value:
-        pytest.skip(f"Set {name} to run the Supabase integration test.")
+        pytest.skip(f"Set {name} (or add it to .env) to run the Supabase integration test.")
     return value
 
 
-def _sign_in(supabase_url, supabase_key, email, password):
+def _sign_in(supabase_url, supabase_key, email, password, user_label):
     with httpx.Client(
         base_url=supabase_url.rstrip("/"),
         headers={"apikey": supabase_key},
@@ -29,7 +29,23 @@ def _sign_in(supabase_url, supabase_key, email, password):
             params={"grant_type": "password"},
             json={"email": email, "password": password},
         )
-        response.raise_for_status()
+        if not response.is_success:
+            try:
+                details = response.json()
+            except ValueError:
+                details = {"message": response.text}
+            message = (
+                details.get("msg")
+                or details.get("error_description")
+                or details.get("message")
+                or str(details)
+            )
+            pytest.fail(
+                f"Supabase sign-in failed for {user_label}: "
+                f"{response.status_code} {message}. "
+                "Check the test user's email, password, confirmation status, "
+                "and whether email/password authentication is enabled."
+            )
         payload = response.json()
         return payload["access_token"], payload["user"]["id"]
 
@@ -47,12 +63,14 @@ def test_supabase_rls_isolates_users():
         supabase_key,
         user_a_email,
         user_a_password,
+        "test user A",
     )
     token_b, user_b = _sign_in(
         supabase_url,
         supabase_key,
         user_b_email,
         user_b_password,
+        "test user B",
     )
     verifier = SupabaseAuthVerifier(supabase_url, supabase_key)
     try:

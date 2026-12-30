@@ -128,6 +128,16 @@ class SupabaseThoughtStorage:
             response = self._client.request(method, url, **kwargs)
             response.raise_for_status()
             return response
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code == 404:
+                raise StorageError(
+                    "Could not find the Supabase 'thoughts' table. "
+                    "Apply supabase/migrations/20261226120000_create_thoughts.sql "
+                    "to this project."
+                ) from error
+            raise StorageError(
+                f"Could not communicate with Supabase: {error}"
+            ) from error
         except httpx.HTTPError as error:
             raise StorageError(
                 f"Could not communicate with Supabase: {error}"

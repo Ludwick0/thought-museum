@@ -12,6 +12,7 @@ setup(
     install_requires=[
         "fastapi>=0.110",
         "httpx>=0.27",
+        "python-dotenv>=1",
         "uvicorn>=0.29",
     ],
     extras_require={

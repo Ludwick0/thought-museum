@@ -242,19 +242,6 @@ function Dashboard() {
     if (!window.confirm("Delete this thought?")) {
       return;
     }
-
-    async function handleSignOut() {
-      setAuthError("");
-      try {
-        await signOut();
-      } catch (signOutError) {
-        setAuthError(
-          signOutError instanceof Error
-            ? signOutError.message
-            : "Could not sign out.",
-        );
-      }
-    }
     setActionError("");
     try {
       if (!accessToken) {
@@ -269,6 +256,19 @@ function Dashboard() {
         deleteError instanceof Error
           ? deleteError.message
           : "Could not delete the thought.",
+      );
+    }
+  }
+
+  async function handleSignOut() {
+    setAuthError("");
+    try {
+      await signOut();
+    } catch (signOutError) {
+      setAuthError(
+        signOutError instanceof Error
+          ? signOutError.message
+          : "Could not sign out.",
       );
     }
   }
